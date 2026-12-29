@@ -10,7 +10,7 @@
 body{background:#09070d;color:#f3eefa;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
 header{position:fixed;inset:0 0 auto;height:46px;padding:12px 10px;text-align:center;background:#09070d;z-index:2}
 h1{font-size:17px;letter-spacing:3px;color:#ff3b5c}
-button{font:inherit;cursor:pointer;border:1px solid #3a2f4d;background:#171222;color:#f3eefa;border-radius:99px}
+button,a.btn{font:inherit;cursor:pointer;border:1px solid #3a2f4d;background:#171222;color:#f3eefa;border-radius:99px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 main{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;padding-top:46px;scroll-padding-top:46px}
 article{height:calc(100dvh - 46px);scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 44px}
 .tag{font-size:12px;letter-spacing:2px;color:#b59cff;text-transform:uppercase}
@@ -24,7 +24,8 @@ h2{font-size:17px;text-align:center;max-width:520px}
 .box.tt iframe{height:100%;width:auto;max-width:100%;aspect-ratio:9/16}
 .box.da{height:74%}
 .box img{max-width:100%;max-height:100%;border-radius:12px}
-.note{text-align:center;color:#b59cff;border:1px dashed #3a2f4d;border-radius:12px;padding:30px}
+.note{text-align:center;color:#b59cff;border:1px dashed #3a2f4d;border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:12px;max-width:440px}
+.note .btn{padding:8px 16px}
 .side{position:fixed;right:6px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .side button{width:36px;height:36px}
 </style>
@@ -35,22 +36,35 @@ h2{font-size:17px;text-align:center;max-width:520px}
 <div class="side">
   <button id="up" aria-label="Previous">▲</button>
   <button id="down" aria-label="Next">▼</button>
-  <button id="mix" aria-label="Shuffle">🔀</button>
+  <button id="mix" aria-label="Shuffle once">🔀</button>
+  <button id="addTweet" aria-label="Add Tweet" title="Add X/Tweet URL">𝕏+</button>
   <button id="add" aria-label="Add TikTok" title="Add TikTok">＋</button>
 </div>
 <script>
-// Paste full TikTok video links here to keep them in the file permanently, e.g.
-// 'https://www.tiktok.com/@username/video/1234567890123456789',
-const TIKTOKS=[
+// Paste full TikTok video links here to keep them in the file permanently
+const TIKTOKS=[];
+
+// Paste full X/Twitter status URLs here (including @FANMADESS3 and @SSCorruption)
+const X_POSTS=[];
+
+const WATCH_HANDLES=[
+  {handle:'FANMADESS3',label:'Fanmade SS3 updates & teasers'},
+  {handle:'SSCorruption',label:'Special Strike: Corruption updates & teasers'}
 ];
 
 const yt=(id,tag,title)=>({k:'yt',id,tag,title});
 const tw=(id,title)=>({k:'x',id,title,tag:'X / Twitter'});
+const xAcct=(handle,label)=>({k:'xacct',id:handle.toLowerCase(),handle,title:`@${handle} — ${label}`,tag:'X Account'});
 const da=(path,title)=>({k:'da',id:path,title,tag:'DeviantArt'});
 const tt=url=>{
   const m=url.match(/tiktok\.com\/(?:@([\w.]+)\/)?(?:video|photo|player\/v1)\/(\d+)/);
   return m&&{k:'tt',id:m[2],tag:'TikTok',title:m[1]?'@'+m[1]:'TikTok'};
 };
+const parseTweet=url=>{
+  const m=url.match(/(?:twitter\.com|x\.com)\/([A-Za-z0-9_]+)\/status\/(\d+)/);
+  return m&&tw(m[2],`@${m[1]} post`);
+};
+
 const BASE=[
 yt('e5XE50hcFT0','Official','The Special Strike (2019)'),
 yt('dhuTwCO2qKE','Official','The Special Strike: Rebellion (2021)'),
@@ -75,6 +89,7 @@ yt('hAMK6RYTPSo','Reaction','Filling in the Gaps reaction'),
 yt('YlUO8736DO4','Fan-made','MONSTER animation meme'),
 yt('txnsxLUb--0','Preview','The Special Strike: Rebellion preview'),
 yt('3bQpSDzg_3o','Fan video','6 little eggs'),
+...WATCH_HANDLES.map(h=>xAcct(h.handle,h.label)),
 tw('2116539929123786887','MEET THE GENERAL'),
 tw('2114531107022749705','MEET THE GENERAL release date'),
 tw('2092289456179195974','and... Action!'),
@@ -106,13 +121,24 @@ da('liamxpleye/art/Hottest-Dog-Chief-940942204','Hottest Dog Chief by LiamXpleye
 ];
 
 const feed=document.getElementById('feed');
-const load=()=>{try{return JSON.parse(localStorage.getItem('ssTikToks'))||[]}catch{return []}};
-let saved=load();
+const loadJson=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return []}};
+let savedTikToks=loadJson('ssTikToks');
+let savedTweets=loadJson('ssTweets');
+
 const all=()=>{
-  const items=[...BASE,...[...TIKTOKS,...saved].map(tt).filter(Boolean)];
-  return [...new Map(items.map(i=>[i.k+i.id,i])).values()];
+  const items=[
+    ...BASE,
+    ...[...X_POSTS,...savedTweets].map(parseTweet).filter(Boolean),
+    ...[...TIKTOKS,...savedTikToks].map(tt).filter(Boolean)
+  ];
+  return [...new Map(items.map(i=>[i.k+':'+i.id,i])).values()];
 };
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const shuffle=a=>{
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+};
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
 const SRC={
   yt:id=>`https://www.youtube.com/embed/${id}?playsinline=1&rel=0`,
@@ -120,7 +146,6 @@ const SRC={
   tt:id=>`https://www.tiktok.com/player/v1/${id}?rel=0`
 };
 
-// DeviantArt's oEmbed service returns the picture's address, so the art shows inside the page
 let daCount=0;
 function showArt(item,box){
   const cb='daArt'+daCount++,s=el('script'),note=el('div',{className:'note',textContent:'Loading art…'});
@@ -136,16 +161,22 @@ function showArt(item,box){
   box.append(note);document.head.append(s);
 }
 
+function showAccount(item,box){
+  const url=`https://x.com/${item.handle}`;
+  const note=el('div',{className:'note'});
+  note.append(
+    el('div',{textContent:`Open @${item.handle} on X to view recent posts, or use 𝕏+ to pin specific status links into this feed.`}),
+    el('a',{className:'btn',href:url,target:'_blank',rel:'noopener noreferrer',textContent:`Open @${item.handle}`})
+  );
+  box.append(note);
+}
+
 function fill(card){
   const i=card.item,box=card.querySelector('.box');
   if(box.childElementCount)return;
-  if(i.k==='yt'&&location.protocol==='file:'){
-    box.append(el('div',{className:'note',textContent:'YouTube will not play from a file on your device. Start it with Play Special Strike.bat, or open it from a web address.'}));
-    return;
-  }
+  if(i.k==='xacct')return showAccount(i,box);
   if(i.k==='da')return showArt(i,box);
   const f=el('iframe',{title:i.title,allow:'fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true});
-  // No popups and no top navigation, so taps inside an embed cannot leave the site
   f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
   f.src=SRC[i.k](i.id);
   box.append(f);
@@ -153,10 +184,8 @@ function fill(card){
 
 const seen=new IntersectionObserver(es=>es.forEach(e=>{
   const c=e.target;
-  if(e.isIntersecting){
-    fill(c);
-    if(c===feed.lastElementChild||c===feed.children[feed.children.length-3])more();
-  }else c.querySelector('.box').replaceChildren(); // unload so audio stops
+  if(e.isIntersecting)fill(c);
+  else c.querySelector('.box').replaceChildren();
 }),{root:feed,threshold:.25});
 
 function card(item){
@@ -165,24 +194,55 @@ function card(item){
   seen.observe(c);
   return c;
 }
-function more(){
-  if(feed.children.length>400)return;
-  feed.append(...shuffle(all()).map(card));
+
+function endCard(count){
+  const c=el('article');
+  const note=el('div',{className:'note'});
+  const btn=el('button',{className:'btn',textContent:'Shuffle & replay once'});
+  btn.onclick=reset;
+  note.append(
+    el('div',{textContent:`You've seen all ${count} unique posts once.`}),
+    btn
+  );
+  c.append(el('div',{className:'tag',textContent:'End of feed'}),el('h2',{textContent:'No repeats'}),note);
+  return c;
 }
-function reset(){seen.disconnect();feed.replaceChildren();feed.scrollTop=0;more()}
+
+function reset(pinItem=null){
+  seen.disconnect();
+  feed.replaceChildren();
+  feed.scrollTop=0;
+  const unique=all();
+  let ordered=shuffle(unique);
+  if(pinItem){
+    ordered=[pinItem,...ordered.filter(x=>!(x.k===pinItem.k&&x.id===pinItem.id))];
+  }
+  feed.append(...ordered.map(card),endCard(ordered.length));
+}
+
 const step=d=>feed.scrollBy({top:d*feed.children[0].offsetHeight,behavior:'smooth'});
-up.onclick=()=>step(-1);down.onclick=()=>step(1);mix.onclick=reset;
+up.onclick=()=>step(-1);down.onclick=()=>step(1);mix.onclick=()=>reset();
+
+addTweet.onclick=()=>{
+  const text=prompt('Paste one or more X/Twitter post URLs (e.g. https://x.com/FANMADESS3/status/...)');
+  if(!text)return;
+  const urls=text.split(/\s+/).filter(parseTweet);
+  if(!urls.length)return alert('No valid post URL found. Use a link containing /status/<id>.');
+  savedTweets=[...new Set([...savedTweets,...urls])];
+  try{localStorage.setItem('ssTweets',JSON.stringify(savedTweets))}catch{}
+  reset(parseTweet(urls[0]));
+};
+
 add.onclick=()=>{
   const text=prompt('Paste one or more full TikTok video links');
   if(!text)return;
   const urls=text.split(/\s+/).filter(tt);
   if(!urls.length)return alert('No video found. Use the full link with /video/ and a number in it.');
-  saved=[...new Set([...saved,...urls])];
-  try{localStorage.setItem('ssTikToks',JSON.stringify(saved))}catch{}
-  reset();
-  // show the newest one first
-  feed.prepend(card(tt(urls[0])));feed.scrollTop=0;
+  savedTikToks=[...new Set([...savedTikToks,...urls])];
+  try{localStorage.setItem('ssTikToks',JSON.stringify(savedTikToks))}catch{}
+  reset(tt(urls[0]));
 };
+
 addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();step(1)}if(e.key==='ArrowUp'){e.preventDefault();step(-1)}});
 reset();
 </script>
