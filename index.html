@@ -47,14 +47,8 @@ const TIKTOKS=[];
 // Paste full X/Twitter status URLs here (including @FANMADESS3 and @SSCorruption)
 const X_POSTS=[];
 
-const WATCH_HANDLES=[
-  {handle:'FANMADESS3',label:'Fanmade SS3 updates & teasers'},
-  {handle:'SSCorruption',label:'Special Strike: Corruption updates & teasers'}
-];
-
 const yt=(id,tag,title)=>({k:'yt',id,tag,title});
 const tw=(id,title)=>({k:'x',id,title,tag:'X / Twitter'});
-const xAcct=(handle,label)=>({k:'xacct',id:handle.toLowerCase(),handle,title:`@${handle} — ${label}`,tag:'X Account'});
 const da=(path,title)=>({k:'da',id:path,title,tag:'DeviantArt'});
 const tt=url=>{
   const m=url.match(/tiktok\.com\/(?:@([\w.]+)\/)?(?:video|photo|player\/v1)\/(\d+)/);
@@ -89,7 +83,6 @@ yt('hAMK6RYTPSo','Reaction','Filling in the Gaps reaction'),
 yt('YlUO8736DO4','Fan-made','MONSTER animation meme'),
 yt('txnsxLUb--0','Preview','The Special Strike: Rebellion preview'),
 yt('3bQpSDzg_3o','Fan video','6 little eggs'),
-...WATCH_HANDLES.map(h=>xAcct(h.handle,h.label)),
 tw('2116539929123786887','MEET THE GENERAL'),
 tw('2114531107022749705','MEET THE GENERAL release date'),
 tw('2092289456179195974','and... Action!'),
@@ -161,20 +154,9 @@ function showArt(item,box){
   box.append(note);document.head.append(s);
 }
 
-function showAccount(item,box){
-  const url=`https://x.com/${item.handle}`;
-  const note=el('div',{className:'note'});
-  note.append(
-    el('div',{textContent:`Open @${item.handle} on X to view recent posts, or use 𝕏+ to pin specific status links into this feed.`}),
-    el('a',{className:'btn',href:url,target:'_blank',rel:'noopener noreferrer',textContent:`Open @${item.handle}`})
-  );
-  box.append(note);
-}
-
 function fill(card){
   const i=card.item,box=card.querySelector('.box');
   if(box.childElementCount)return;
-  if(i.k==='xacct')return showAccount(i,box);
   if(i.k==='da')return showArt(i,box);
   const f=el('iframe',{title:i.title,allow:'fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true});
   f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
