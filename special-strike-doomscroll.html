@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Special Strike Doomscroll</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#09070d;color:#f3eefa;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
+header{position:fixed;inset:0 0 auto;height:46px;padding:12px 10px;text-align:center;background:#09070d;z-index:2}
+h1{font-size:17px;letter-spacing:3px;color:#ff3b5c}
+button{font:inherit;cursor:pointer;border:1px solid #3a2f4d;background:#171222;color:#f3eefa;border-radius:99px}
+main{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;padding-top:46px;scroll-padding-top:46px}
+article{height:calc(100dvh - 46px);scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 44px}
+.tag{font-size:12px;letter-spacing:2px;color:#b59cff;text-transform:uppercase}
+h2{font-size:17px;text-align:center;max-width:520px}
+.box{width:min(100%,560px);display:flex;justify-content:center;align-items:center}
+.box iframe{width:100%;border:0;border-radius:12px}
+.box.yt iframe{aspect-ratio:16/9}
+.box.x{height:68%}
+.box.x iframe{height:100%}
+.box.tt{height:74%}
+.box.tt iframe{height:100%;width:auto;max-width:100%;aspect-ratio:9/16}
+.box.da{height:74%}
+.box img{max-width:100%;max-height:100%;border-radius:12px}
+.note{text-align:center;color:#b59cff;border:1px dashed #3a2f4d;border-radius:12px;padding:30px}
+.side{position:fixed;right:6px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.side button{width:36px;height:36px}
+</style>
+</head>
+<body>
+<header><h1>SPECIAL STRIKE // DOOMSCROLL</h1></header>
+<main id="feed"></main>
+<div class="side">
+  <button id="up" aria-label="Previous">▲</button>
+  <button id="down" aria-label="Next">▼</button>
+  <button id="mix" aria-label="Shuffle">🔀</button>
+  <button id="add" aria-label="Add TikTok" title="Add TikTok">＋</button>
+</div>
+<script>
+// Paste full TikTok video links here to keep them in the file permanently, e.g.
+// 'https://www.tiktok.com/@username/video/1234567890123456789',
+const TIKTOKS=[
+];
+
+const yt=(id,tag,title)=>({k:'yt',id,tag,title});
+const tw=(id,title)=>({k:'x',id,title,tag:'X / Twitter'});
+const da=(path,title)=>({k:'da',id:path,title,tag:'DeviantArt'});
+const tt=url=>{
+  const m=url.match(/tiktok\.com\/(?:@([\w.]+)\/)?(?:video|photo|player\/v1)\/(\d+)/);
+  return m&&{k:'tt',id:m[2],tag:'TikTok',title:m[1]?'@'+m[1]:'TikTok'};
+};
+const BASE=[
+yt('e5XE50hcFT0','Official','The Special Strike (2019)'),
+yt('dhuTwCO2qKE','Official','The Special Strike: Rebellion (2021)'),
+yt('cjLMt7_wjqM','Official','Special Strike 3 announcement teaser'),
+yt('qWtQt3qsjbQ','Fan video','Special Strike 3 announcement'),
+yt('MeFX4CYadxU','Fan video','When Special Strike 3 is real'),
+yt('IyLwT67z6VU','Fan video',"I'M GONNA WIN!"),
+yt('yeXvFS-K3SA','Fan video','Rebellion death count'),
+yt('ZliyJqYJ9Hk','Fan-made','Rebellion 3 (The Final Strike)'),
+yt('tAFpvu__yVI','VRChat',"Chief's funny screaming"),
+yt('5tvgtabqiSU','VRChat','The fart noises'),
+yt('DGJdaaS_BKI','VRChat','Chief is back!'),
+yt('tOaiu212F-0','Reaction','Live reaction to The Special Strike'),
+yt('nsLhwGksmL4','Reaction','Reacting to The Special Strike'),
+yt('E_M8Gg8Hpcg','Reaction','Rebellion trailer reaction'),
+yt('0ZFNoL4mAPo','Reaction','Vapor Reacts: Rebellion trailer'),
+yt('WI4riEzGxug','Reaction','Vapor Reacts: Rebellion preview 2'),
+yt('Jns7t5jBlfc','Reaction','Rebellion previews 1 and 2'),
+yt('dKlyXV9Z5dY','Reaction','Rebellion release date trailer'),
+yt('lReLqaL4cKc','Reaction','Special Strike 3 teasers reaction'),
+yt('hAMK6RYTPSo','Reaction','Filling in the Gaps reaction'),
+yt('YlUO8736DO4','Fan-made','MONSTER animation meme'),
+yt('txnsxLUb--0','Preview','The Special Strike: Rebellion preview'),
+yt('3bQpSDzg_3o','Fan video','6 little eggs'),
+tw('2116539929123786887','MEET THE GENERAL'),
+tw('2114531107022749705','MEET THE GENERAL release date'),
+tw('2092289456179195974','and... Action!'),
+tw('2047797137900270039','Up next'),
+tw('1913864828420309080','Special Strike turns 6'),
+tw('1913218989054169117','SS3 teaser link'),
+tw('1903774252718788956','A good celebration'),
+tw('1774806588915941821','April 1, 2024 "canceled" post'),
+tw('1584000859599298560','Revived QXR design'),
+tw('1433245013094273031','Fan art by Hideki Goggles'),
+da('vegas-a/art/Special-Strike-Rebellion-1st-anniversary-919969195','Rebellion 1st anniversary by Vegas-A'),
+da('sfmsg64/art/The-Special-Strike-Rebellion---The-End-883261729','The End by SFMSG64'),
+da('springtrapfnaf3sfm/art/SFM-SSR-Special-Strike-Rebellion-883946277','Special Strike Rebellion by SpringtrapFnaf3SFM'),
+da('opandtsfan/art/SFM-Special-Strike-Rebellion-1st-Anniversary-917748453','Rebellion 1st anniversary by OPandTSFan'),
+da('opandtsfan/art/SFM-FNAF-Special-Strike-5th-Anniversary-1043781555','5th anniversary by OPandTSFan'),
+da('opandtsfan/art/SFM-Special-Strike-The-Chief-and-His-Shadow-Army-1017144483','The Chief and His Shadow Army by OPandTSFan'),
+da('opandtsfan/art/SFM-Special-Strike-The-Chief-Render-1-812505361','Chief render by OPandTSFan'),
+da('opandtsfan/art/SFM-Special-Strike-General-Shadow-Bonnie-Render-815737606','General Shadow Bonnie render by OPandTSFan'),
+da('haloflood4/art/Fnaf-Special-Strike-Rebellion-2th-Anniversary-967985215','Rebellion 2nd anniversary by haloflood4'),
+da('haloflood4/art/Fnaf-Special-Strike-Rebellion-1st-Year-Anniversary-919938664','Rebellion 1st anniversary by haloflood4'),
+da('taptun39/art/Special-Strike-Rebellion-Two-strong-opponents-960257530','Two strong opponents by Taptun39'),
+da('fazbearsparkle/art/Chief-test-models-795734169','Chief (test models) by fazbearsparkle'),
+da('theorangedo/art/QXR-1087793768','QXR by TheOrangEDO'),
+da('funtimefreddofazbear/art/Chief-and-the-Generals-817207831','Chief and the Generals by FuntimeFreddoFazbear'),
+da('decipherdedvoid/art/GMOD-THE-CHIEF-SPECIAL-STRIKE-REBELLION-1188370555','GMOD: The Chief by decipherdedvoid'),
+da('kingphantom23/art/Special-Strike-Rebellion-Thumbnail-885444345','Rebellion thumbnail by KingPhantom23'),
+da('hiccelsa1954/art/SFM-FNAF-SSR-QXR-Render-Version-1-900592652','QXR render by HiccElsa1954'),
+da('liamxpleye/art/Hottest-Dog-Chief-940942204','Hottest Dog Chief by LiamXpleye')
+];
+
+const feed=document.getElementById('feed');
+const load=()=>{try{return JSON.parse(localStorage.getItem('ssTikToks'))||[]}catch{return []}};
+let saved=load();
+const all=()=>{
+  const items=[...BASE,...[...TIKTOKS,...saved].map(tt).filter(Boolean)];
+  return [...new Map(items.map(i=>[i.k+i.id,i])).values()];
+};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+const SRC={
+  yt:id=>`https://www.youtube.com/embed/${id}?playsinline=1&rel=0`,
+  x:id=>`https://platform.twitter.com/embed/Tweet.html?id=${id}&theme=dark`,
+  tt:id=>`https://www.tiktok.com/player/v1/${id}?rel=0`
+};
+
+// DeviantArt's oEmbed service returns the picture's address, so the art shows inside the page
+let daCount=0;
+function showArt(item,box){
+  const cb='daArt'+daCount++,s=el('script'),note=el('div',{className:'note',textContent:'Loading art…'});
+  const fail=()=>{note.textContent='This artwork did not load.';s.remove()};
+  window[cb]=d=>{
+    s.remove();
+    const src=d&&(d.type==='photo'?d.url:d.thumbnail_url);
+    if(!src)return fail();
+    if(note.isConnected)box.replaceChildren(el('img',{src,alt:item.title,onerror:()=>{fail();box.replaceChildren(note)}}));
+  };
+  s.onerror=fail;
+  s.src='https://backend.deviantart.com/oembed?format=jsonp&callback='+cb+'&url='+encodeURIComponent('https://www.deviantart.com/'+item.id);
+  box.append(note);document.head.append(s);
+}
+
+function fill(card){
+  const i=card.item,box=card.querySelector('.box');
+  if(box.childElementCount)return;
+  if(i.k==='yt'&&location.protocol==='file:'){
+    box.append(el('div',{className:'note',textContent:'YouTube will not play from a file on your device. Start it with Play Special Strike.bat, or open it from a web address.'}));
+    return;
+  }
+  if(i.k==='da')return showArt(i,box);
+  const f=el('iframe',{title:i.title,allow:'fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true});
+  // No popups and no top navigation, so taps inside an embed cannot leave the site
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');
+  f.src=SRC[i.k](i.id);
+  box.append(f);
+}
+
+const seen=new IntersectionObserver(es=>es.forEach(e=>{
+  const c=e.target;
+  if(e.isIntersecting){
+    fill(c);
+    if(c===feed.lastElementChild||c===feed.children[feed.children.length-3])more();
+  }else c.querySelector('.box').replaceChildren(); // unload so audio stops
+}),{root:feed,threshold:.25});
+
+function card(item){
+  const c=el('article');c.item=item;
+  c.append(el('div',{className:'tag',textContent:item.tag}),el('h2',{textContent:item.title}),el('div',{className:'box '+item.k}));
+  seen.observe(c);
+  return c;
+}
+function more(){
+  if(feed.children.length>400)return;
+  feed.append(...shuffle(all()).map(card));
+}
+function reset(){seen.disconnect();feed.replaceChildren();feed.scrollTop=0;more()}
+const step=d=>feed.scrollBy({top:d*feed.children[0].offsetHeight,behavior:'smooth'});
+up.onclick=()=>step(-1);down.onclick=()=>step(1);mix.onclick=reset;
+add.onclick=()=>{
+  const text=prompt('Paste one or more full TikTok video links');
+  if(!text)return;
+  const urls=text.split(/\s+/).filter(tt);
+  if(!urls.length)return alert('No video found. Use the full link with /video/ and a number in it.');
+  saved=[...new Set([...saved,...urls])];
+  try{localStorage.setItem('ssTikToks',JSON.stringify(saved))}catch{}
+  reset();
+  // show the newest one first
+  feed.prepend(card(tt(urls[0])));feed.scrollTop=0;
+};
+addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();step(1)}if(e.key==='ArrowUp'){e.preventDefault();step(-1)}});
+reset();
+</script>
+</body>
+</html>
